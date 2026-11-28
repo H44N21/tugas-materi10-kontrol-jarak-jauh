@@ -1,0 +1,438 @@
+[
+  {
+    "id": "kjj_tab",
+    "type": "tab",
+    "label": "Kontrol Jarak Jauh (NIM 2210010403)",
+    "disabled": false,
+    "info": "Dashboard Node-RED untuk monitoring suhu dan kontrol relay + PWM lewat MQTT.\nDashboard: http://localhost:1880/kontrol"
+  },
+  {
+    "id": "kjj_broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto Lokal (KJJ)",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "node-red-kjj-2210010403",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true
+  },
+  {
+    "id": "kjj_ui_base",
+    "type": "ui-base",
+    "name": "Kontrol Jarak Jauh",
+    "path": "/kontrol",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": false
+  },
+  {
+    "id": "kjj_ui_theme",
+    "type": "ui-theme",
+    "name": "Tema KJJ",
+    "colors": {
+      "surface": "#0d74ce",
+      "primary": "#0d74ce",
+      "bgPage": "#eeeeee",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "kjj_ui_page",
+    "type": "ui-page",
+    "name": "Kontrol Jarak Jauh",
+    "ui": "kjj_ui_base",
+    "path": "/",
+    "icon": "home",
+    "layout": "grid",
+    "theme": "kjj_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": ""
+  },
+  {
+    "id": "kjj_grp_mon",
+    "type": "ui-group",
+    "name": "Monitoring",
+    "page": "kjj_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "kjj_grp_ctl",
+    "type": "ui-group",
+    "name": "Kontrol",
+    "page": "kjj_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "kjj_c1",
+    "type": "comment",
+    "z": "kjj_tab",
+    "name": "A. Uplink: suhu dari perangkat -> gauge",
+    "info": "",
+    "x": 220,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "kjj_in_suhu",
+    "type": "mqtt in",
+    "z": "kjj_tab",
+    "name": "Suhu dari ESP32",
+    "topic": "iot/2210010403/sensor/suhu",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "kjj_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 90,
+    "wires": [
+      [
+        "kjj_fn_parse"
+      ]
+    ]
+  },
+  {
+    "id": "kjj_fn_parse",
+    "type": "function",
+    "z": "kjj_tab",
+    "name": "Parse Float",
+    "func": "const v = parseFloat(msg.payload);\nif (!Number.isFinite(v)) {\n    node.warn('Suhu tidak valid: ' + msg.payload);\n    return null;\n}\nmsg.payload = v;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 90,
+    "wires": [
+      [
+        "kjj_gauge"
+      ]
+    ]
+  },
+  {
+    "id": "kjj_gauge",
+    "type": "ui-gauge",
+    "z": "kjj_tab",
+    "name": "Suhu",
+    "group": "kjj_grp_mon",
+    "order": 1,
+    "value": "payload",
+    "valueType": "msg",
+    "width": "6",
+    "height": "4",
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Suhu",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "",
+    "icon": "",
+    "prefix": "",
+    "suffix": " °C",
+    "segments": [
+      {
+        "color": "#5CD65C",
+        "from": 0
+      },
+      {
+        "color": "#FFC800",
+        "from": 30
+      },
+      {
+        "color": "#EA5353",
+        "from": 38
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 590,
+    "y": 90,
+    "wires": []
+  },
+  {
+    "id": "kjj_c2",
+    "type": "comment",
+    "z": "kjj_tab",
+    "name": "B. Downlink: switch & slider -> MQTT -> ESP32",
+    "info": "",
+    "x": 240,
+    "y": 170,
+    "wires": []
+  },
+  {
+    "id": "kjj_switch",
+    "type": "ui-switch",
+    "z": "kjj_tab",
+    "name": "Relay",
+    "label": "Relay (GPIO 26)",
+    "group": "kjj_grp_ctl",
+    "order": 1,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "decouple": "false",
+    "topic": "iot/2210010403/aktuator/relay",
+    "topicType": "str",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 150,
+    "y": 220,
+    "wires": [
+      [
+        "kjj_out_relay"
+      ]
+    ]
+  },
+  {
+    "id": "kjj_out_relay",
+    "type": "mqtt out",
+    "z": "kjj_tab",
+    "name": "Perintah Relay",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "kjj_broker",
+    "x": 400,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "kjj_slider",
+    "type": "ui-slider",
+    "z": "kjj_tab",
+    "name": "PWM",
+    "label": "PWM LED (GPIO 2)",
+    "tooltip": "",
+    "group": "kjj_grp_ctl",
+    "order": 2,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "outs": "end",
+    "topic": "iot/2210010403/aktuator/pwm",
+    "topicType": "str",
+    "thumbLabel": true,
+    "showTicks": "always",
+    "min": 0,
+    "max": 255,
+    "step": 1,
+    "className": "",
+    "iconPrepend": "",
+    "iconAppend": "",
+    "color": "",
+    "colorTrack": "",
+    "colorThumb": "",
+    "showTextField": false,
+    "x": 150,
+    "y": 280,
+    "wires": [
+      [
+        "kjj_out_pwm"
+      ]
+    ]
+  },
+  {
+    "id": "kjj_out_pwm",
+    "type": "mqtt out",
+    "z": "kjj_tab",
+    "name": "Perintah PWM",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "kjj_broker",
+    "x": 400,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "kjj_c3",
+    "type": "comment",
+    "z": "kjj_tab",
+    "name": "C. Feedback: status nyata dari perangkat -> sinkron ke switch/slider/teks",
+    "info": "",
+    "x": 300,
+    "y": 350,
+    "wires": []
+  },
+  {
+    "id": "kjj_in_st_relay",
+    "type": "mqtt in",
+    "z": "kjj_tab",
+    "name": "Status Relay (feedback)",
+    "topic": "iot/2210010403/status/relay",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "kjj_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 400,
+    "wires": [
+      [
+        "kjj_switch",
+        "kjj_txt_relay"
+      ]
+    ]
+  },
+  {
+    "id": "kjj_txt_relay",
+    "type": "ui-text",
+    "z": "kjj_tab",
+    "group": "kjj_grp_ctl",
+    "order": 3,
+    "width": "6",
+    "height": "1",
+    "name": "Status Relay",
+    "label": "Status Relay",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 470,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "kjj_in_st_pwm",
+    "type": "mqtt in",
+    "z": "kjj_tab",
+    "name": "Status PWM (feedback)",
+    "topic": "iot/2210010403/status/pwm",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "kjj_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 460,
+    "wires": [
+      [
+        "kjj_slider",
+        "kjj_txt_pwm"
+      ]
+    ]
+  },
+  {
+    "id": "kjj_txt_pwm",
+    "type": "ui-text",
+    "z": "kjj_tab",
+    "group": "kjj_grp_ctl",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "name": "Status PWM",
+    "label": "Status PWM (0-255)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 470,
+    "y": 460,
+    "wires": []
+  }
+]
